@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Abby — ABA Session Note Tool</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #22263a;
+    --border: #2e3350;
+    --accent: #6c8fff;
+    --accent2: #a78bfa;
+    --green: #34d399;
+    --yellow: #fbbf24;
+    --red: #f87171;
+    --text: #e8eaf6;
+    --muted: #8892b0;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    font-size: 14px;
+    min-height: 100vh;
+  }
+  .header {
+    background: linear-gradient(135deg, #1a1d27 0%, #22263a 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo {
+    width: 40px; height: 40px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; flex-shrink: 0;
+  }
+  .header-title { flex: 1; }
+  .header-title h1 { font-size: 18px; font-weight: 700; color: var(--text); }
+  .header-title p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .mode-tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--surface);
+    padding: 4px;
+    border-radius: var(--radius);
+    margin: 20px 24px 0;
+    max-width: 1300px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .mode-tab {
+    flex: 1;
+    padding: 10px 16px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    transition: all 0.2s;
+    text-align: center;
+  }
+  .mode-tab.active { background: var(--accent); color: #fff; }
+  .mode-tab:hover:not(.active) { background: var(--surface2); color: var(--text); }
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 20px;
+    padding: 20px 24px 40px;
+    max-width: 1300px;
+    margin: 0 auto;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+  }
+  .card-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .form-row { margin-bottom: 12px; }
+  label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 5px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  input[type=text], input[type=date], select, textarea {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    color: var(--text);
+    font-size: 14px;
+    font-family: inherit;
+    transition: border-color 0.2s;
+    outline: none;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  textarea { resize: vertical; min-height: 80px; line-height: 1.5; }
+  select option { background: var(--surface2); }
+  .field-hint { font-size: 11px; color: var(--muted); margin-top: 4px; line-height: 1.4; }
+  .behavior-block, .program-block {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 12px;
+    position: relative;
+  }
+  .block-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .block-label { font-size: 12px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.06em; }
+  .remove-btn { background: none; border: none; color: var(--red); cursor: pointer; font-size: 16px; padding: 2px 6px; border-radius: 4px; }
+  .remove-btn:hover { background: rgba(248,113,113,0.1); }
+  .add-btn {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--surface2);
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+    padding: 10px 16px;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 13px; font-weight: 600;
+    width: 100%;
+    justify-content: center;
+    transition: all 0.2s;
+    margin-top: 4px;
+  }
+  .add-btn:hover { border-color: var(--accent); color: var(--accent); background: rgba(108,143,255,0.05); }
+  .generate-btn {
+    width: 100%;
+    padding: 14px 20px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none;
+    border-radius: var(--radius);
+    color: #fff;
+    font-size: 15px; font-weight: 700;
+    cursor: pointer;
+    margin-top: 8px;
+    transition: opacity 0.2s, transform 0.1s;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .generate-btn:hover { opacity: 0.9; }
+  .generate-btn:active { transform: scale(0.99); }
+  .output-area {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--text);
+    white-space: pre-wrap;
+    min-height: 120px;
+    position: relative;
+  }
+  .output-placeholder { color: var(--muted); font-style: italic; }
+  .copy-btn {
+    position: absolute; top: 10px; right: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .copy-btn.copied { color: var(--green); border-color: var(--green); }
+  .compliance-list { display: flex; flex-direction: column; gap: 8px; }
+  .compliance-item {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--surface2);
+    font-size: 12px; line-height: 1.4;
+  }
+  .compliance-item.pass { border-left: 3px solid var(--green); }
+  .compliance-item.fail { border-left: 3px solid var(--red); }
+  .compliance-item.warn { border-left: 3px solid var(--yellow); }
+  .compliance-item.neutral { border-left: 3px solid var(--border); }
+  .ci-icon { font-size: 14px; flex-shrink: 0; margin-top: 1px; }
+  .ci-text { flex: 1; color: var(--text); }
+  .ci-rule { color: var(--muted); font-size: 11px; display: block; margin-top: 2px; }
+  .sidebar { display: flex; flex-direction: column; gap: 16px; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+  .badge-blue { background: rgba(108,143,255,0.15); color: var(--accent); }
+  .badge-red { background: rgba(248,113,113,0.15); color: var(--red); }
+  .pane { display: none; }
+  .pane.active { display: block; }
+  .review-instructions {
+    background: rgba(108,143,255,0.08);
+    border: 1px solid rgba(108,143,255,0.2);
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 16px;
+    font-size: 13px; color: var(--muted); line-height: 1.5;
+  }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+  .stat-card { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 12px; text-align: center; }
+  .stat-num { font-size: 22px; font-weight: 800; color: var(--accent); }
+  .stat-label { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .scroll-inner { max-height: 400px; overflow-y: auto; padding-right: 4px; }
+  .scroll-inner::-webkit-scrollbar { width: 4px; }
+  .scroll-inner::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+  ::placeholder { color: var(--muted); opacity: 0.6; }
+  #noteOutput { font-family: Georgia, 'Times New Roman', serif; font-size: 14.5px; line-height: 1.8; }
+  .alert { padding: 12px 14px; border-radius: 8px; font-size: 13px; line-height: 1.5; margin-bottom: 12px; display: flex; gap: 10px; }
+  .alert-red { background: rgba(248,113,113,0.1); border: 1px solid rgba(248,113,113,0.25); color: #fca5a5; }
+  .alert-yellow { background: rgba(251,191,36,0.1); border: 1px solid rgba(251,191,36,0.25); color: #fde68a; }
+  .alert-green { background: rgba(52,211,153,0.1); border: 1px solid rgba(52,211,153,0.25); color: #6ee7b7; }
+  .form-section-title { font-size: 13px; font-weight: 700; color: var(--accent2); margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">🧠</div>
+  <div class="header-title">
+    <h1>Abby — ABA Session Note Tool</h1>
+    <p>D&D Behavior Solutions / Miami Behavior Center &nbsp;·&nbsp; Yasiel Perez, RBT</p>
+  </div>
+  <span class="badge badge-blue">v2.1</span>
+</div>
+
+<div class="mode-tabs">
+  <button class="mode-tab active" onclick="setMode('draft',this)">✏️ Draft Note</button>
+  <button class="mode-tab" onclick="setMode('review',this)">🔍 Review Note</button>
+  <button class="mode-tab" onclick="setMode('handoff',this)">📋 Handoff</button>
+</div>
+
+<div class="layout">
+  <div>
+
+    <!-- DRAFT -->
+    <div id="pane-draft" class="pane active">
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-title">📝 Session Basics</div>
+        <div class="form-row">
+          <label>Client Name</label>
+          <select id="clientName" onchange="liveUpdate()">
+            <option value="">Select client...</option>
+            <option value="Ethan R.">Ethan R.</option>
+            <option value="Antoni H.">Antoni H.</option>
+            <option value="Maria S.">Maria S.</option>
+            <option value="James T.">James T.</option>
+            <option value="Other">Other (enter manually)</option>
+          </select>
+        </div>
+        <div id="customClientInput" style="display:none;margin-bottom:12px;">
+          <input type="text" id="customClient" placeholder="Enter client name" oninput="liveUpdate()">
+        </div>
+        <script>
+          document.getElementById('clientName').addEventListener('change', function() {
+            const custom = document.getElementById('customClientInput');
+            if (this.value === 'Other') custom.style.display = 'block';
+            else custom.style.display = 'none';
+            liveUpdate();
+          });
+        </script>
+        <div class="two-col">
+          <div class="form-row"><label>Session Date</label><input type="date" id="sessionDate" oninput="liveUpdate()"></div>
+          <div class="form-row"><label>Place of Service</label>
+            <select id="location" onchange="liveUpdate()"><option value="">Select...</option><option>Home</option><option>School</option><option>Community</option><option>Home and School</option><option>School and Community</option></select></div>
+        </div>
+        <div class="form-row"><label>Participants Present</label><input type="text" id="participants" placeholder="e.g. Client, RBT, Mother" oninput="liveUpdate()"></div>
+        <div class="form-row"><label>Teaching Techniques Used</label>
+          <select id="teachingApproach" onchange="liveUpdate()">
+            <option value="">Select...</option>
+            <option>Discrete Trial Training (DTT)</option>
+            <option>Natural Environment Teaching (NET)</option>
+            <option>Functional Communication Training (FCT)</option>
+            <option>Pivotal Response Training (PRT)</option>
+            <option>DTT and NET</option>
+            <option>DTT and FCT</option>
+          </select>
+        </div>
+        <div class="form-row"><label>Environmental Changes / Medical Concerns</label>
+          <textarea id="caregiverReport" rows="2" placeholder="e.g. Mother reported poor sleep, new medication, recent illness..."></textarea></div>
+        <div class="form-row"><label>Next Session Date</label>
+          <input type="text" id="nextSession" placeholder="e.g. June 2 at home" oninput="liveUpdate()"></div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-title">🔴 Maladaptive Behaviors <span class="rule-flag" style="margin-left:auto;background:rgba(248,113,113,0.15);color:#f87171;padding:2px 8px;border-radius:4px;font-size:11px;">Min. 3 required</span></div>
+        <div id="behaviorsContainer"></div>
+        <button class="add-btn" onclick="addBehavior()">＋ Add Behavior</button>
+      </div>
+
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-title">🟢 Skill Acquisition Programs <span class="rule-flag" style="margin-left:auto;background:rgba(52,211,153,0.15);color:#34d399;padding:2px 8px;border-radius:4px;font-size:11px;">Min. 3 required</span></div>
+        <div id="programsContainer"></div>
+        <button class="add-btn" onclick="addProgram()">＋ Add Program</button>
+      </div>
+
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-title">🔚 Data Collection & Closing</div>
+        <div class="form-row">
+          <label>Was Data Collected?</label>
+          <select id="dataCollected" onchange="liveUpdate()">
+            <option value="Yes">Yes</option>
+            <option value="No">No</option>
+          </select>
+        </div>
+        <div class="form-row"><label>Other Activities During Session</label>
+          <input type="text" id="otherActivities" placeholder="e.g. snack break, free play, transition time" oninput="liveUpdate()"></div>
+        <div class="form-row"><label>Medical or Safety Concerns?</label>
+          <textarea id="safetyNotes" rows="2" placeholder="e.g. falls, injuries, rashes, client complaints..." oninput="liveUpdate()"></textarea></div>
+      </div>
+
+      <button class="generate-btn" onclick="generateNote()">✨ Generate Session Note</button>
+
+      <div id="noteOutputSection" style="margin-top:20px;display:none;">
+        <div class="card">
+          <div class="card-title">📄 Session Note</div>
+          <div style="position:relative;">
+            <div class="output-area" id="noteOutput"></div>
+            <button class="copy-btn" id="copyNoteBtn" onclick="copyNote()">Copy</button>
+          </div>
+          <div id="placeholderWarning" style="margin-top:10px;display:none;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- REVIEW -->
+    <div id="pane-review" class="pane">
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-title">🔍 Review Existing Note</div>
+        <div class="review-instructions">Paste your session note below to check for compliance issues, banned terms, and missing data.</div>
+        <div class="form-row"><label>Paste Session Note</label>
+          <textarea id="reviewNote" rows="14" placeholder="Paste your session note here..." style="font-family:Georgia,serif;font-size:14px;line-height:1.7;"></textarea></div>
+        <button class="generate-btn" onclick="runReview()">🔍 Run Compliance Review</button>
+      </div>
+      <div id="reviewResults" style="display:none;">
+        <div class="card" style="margin-bottom:16px;">
+          <div class="card-title">📊 Compliance Report</div>
+          <div class="stats-row" id="reviewStats"></div>
+          <div class="compliance-list scroll-inner" id="reviewChecks"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- HANDOFF -->
+    <div id="pane-handoff" class="pane">
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-title">📋 Handoff Summary Generator</div>
+        <p style="color:var(--muted);font-size:13px;margin-bottom:16px;">Fill in session wrap-up details to generate a summary you can paste at the start of your next conversation.</p>
+        <div class="two-col">
+          <div class="form-row"><label>Client Name</label><input type="text" id="ho_client" placeholder="e.g. Ethan R."></div>
+          <div class="form-row"><label>Session Date</label><input type="date" id="ho_date"></div>
+        </div>
+        <div class="two-col">
+          <div class="form-row"><label>Place of Service</label><select id="ho_location"><option>Home</option><option>School</option><option>Community</option></select></div>
+          <div class="form-row"><label>Next Session</label><input type="text" id="ho_next" placeholder="e.g. June 2 at home"></div>
+        </div>
+        <div class="form-section-title">🔴 Behavior Data Summary</div>
+        <div id="ho_behaviorsContainer"></div>
+        <button class="add-btn" onclick="addHOBehavior()">＋ Add Behavior Entry</button>
+        <div class="form-section-title" style="margin-top:20px;">🟢 Skill Program Data Summary</div>
+        <div id="ho_programsContainer"></div>
+        <button class="add-btn" onclick="addHOProgram()">＋ Add Program Entry</button>
+        <div class="form-section-title" style="margin-top:20px;">💊 Reinforcer Status</div>
+        <div class="form-row"><label>Active Reinforcers</label><input type="text" id="ho_active" placeholder="e.g. music, bubbles, puzzle"></div>
+        <div class="form-row"><label>Satiated / Removed</label><input type="text" id="ho_satiated" placeholder="e.g. crackers (satiated)"></div>
+        <div class="form-row"><label>BCBA Flags or Concerns</label><textarea id="ho_flags" rows="2" placeholder="Any concerns, regression, or clinical question..."></textarea></div>
+        <button class="generate-btn" onclick="generateHandoff()">📋 Generate Handoff Summary</button>
+      </div>
+      <div id="handoffOutputSection" style="display:none;">
+        <div class="card">
+          <div class="card-title">📋 Handoff Summary</div>
+          <div class="alert alert-green"><span>✅</span><span>Copy this block and paste it at the start of your next conversation to restore context.</span></div>
+          <div style="position:relative;">
+            <div class="output-area" id="handoffOutput"></div>
+            <button class="copy-btn" id="copyHandoffBtn" onclick="copyHandoff()">Copy</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /main -->
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="card">
+      <div class="card-title">🚫 Banned Terms</div>
+      <p style="color:var(--muted);font-size:11px;margin-bottom:10px;">These cause instant rejection.</p>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">
+        <span class="badge badge-red">Response blocking</span>
+        <span class="badge badge-red">TV / Video</span>
+        <span class="badge badge-red">Tablet / Phone</span>
+        <span class="badge badge-red">dysregulated</span>
+        <span class="badge badge-red">calm</span>
+        <span class="badge badge-red">alert</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📖 Quick Clinical Vocab</div>
+      <div style="font-size:12px;line-height:1.8;color:var(--muted);">
+        <strong style="color:var(--text);">Antecedent:</strong> SD / Demand / Item denied<br>
+        <strong style="color:var(--text);">Intervention:</strong> FCT / DRA / Task Analysis<br>
+        <strong style="color:var(--text);">Result:</strong> Accepted / De-escalated / Completed<br><br>
+        <strong style="color:var(--text);">Schedules:</strong> CRF · FR-2 · FR-3 · VR-2 · VR-3<br>
+        <strong style="color:var(--text);">Prompts:</strong> FP · PP · GP · VP · I
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📋 Session Structure</div>
+      <div style="font-size:12px;line-height:1.8;color:var(--muted);">
+        1. Place of Service<br>
+        2. Participants<br>
+        3. Teaching Techniques<br>
+        4. Behaviors (A→B→I→R)<br>
+        5. Programs (Activity→Prompt→Reinforcer→Response)<br>
+        6. Data Collection<br>
+        7. Safety Notes<br>
+        8. Next Session
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">✅ Note Checklist</div>
+      <div style="font-size:12px;color:var(--muted);line-height:2;">
+        ☐ Min. 3 behaviors<br>
+        ☐ Min. 3 programs<br>
+        ☐ All from BIP only<br>
+        ☐ No banned terms<br>
+        ☐ Data statement present<br>
+        ☐ Next session date included<br>
+        ☐ All A→B→I→O→R sequences
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let behaviorCount = 0, programCount = 0, hoBehaviorCount = 0, hoProgramCount = 0;
+
+document.addEventListener('DOMContentLoaded', () => {
+  addBehavior(); addBehavior(); addBehavior();
+  addProgram(); addProgram(); addProgram();
+  addHOBehavior(); addHOProgram();
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('sessionDate').value = today;
+  document.getElementById('ho_date').value = today;
+});
+
+function setMode(mode, btn) {
+  document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('pane-' + mode).classList.add('active');
+  btn.classList.add('active');
+}
+
+function addBehavior() {
+  behaviorCount++;
+  const n = behaviorCount;
+  const div = document.createElement('div');
+  div.className = 'behavior-block';
+  div.id = 'behavior-' + n;
+  div.innerHTML = `<div class="block-header"><span class="block-label">Behavior ${n}</span><button class="remove-btn" onclick="document.getElementById('behavior-${n}').remove();liveUpdate()">✕</button></div>
+    <div class="form-row"><label>Behavior Name (from BIP)</label><input type="text" placeholder="e.g. Aggression, Property Destruction, Self-Injury" oninput="liveUpdate()"></div>
+    <div class="form-row"><label>Frequency / Duration</label><input type="text" placeholder="e.g. 3 occurrences, ~15 sec each" oninput="liveUpdate()"></div>
+    <div class="form-row"><label>Antecedent (specific trigger)</label><textarea rows="2" placeholder="SD presented / Item denied / Activity removed / Attention denied..." oninput="liveUpdate()"></textarea></div>
+    <div class="form-row"><label>Intervention (BIP-approved)</label><textarea rows="2" placeholder="e.g. Planned ignoring, DRA, FCT, Task Analysis" oninput="liveUpdate()"></textarea></div>
+    <div class="form-row"><label>Result of Intervention (outcome)</label><textarea rows="2" placeholder="e.g. Accepted redirection, De-escalated, Completed demand" oninput="liveUpdate()"></textarea></div>
+    <div class="two-col">
+      <div class="form-row"><label>Reinforcer Delivered</label><input type="text" placeholder="e.g. verbal praise, access to music" oninput="liveUpdate()"></div>
+      <div class="form-row"><label>Schedule</label><select onchange="liveUpdate()"><option>CRF</option><option>FR-2</option><option>FR-3</option><option>VR-2</option><option>VR-3</option></select></div>
+    </div>`;
+  document.getElementById('behaviorsContainer').appendChild(div);
+  liveUpdate();
+}
+
+function addProgram() {
+  programCount++;
+  const n = programCount;
+  const div = document.createElement('div');
+  div.className = 'program-block';
+  div.id = 'program-' + n;
+  div.innerHTML = `<div class="block-header"><span class="block-label" style="color:var(--green)">Program ${n}</span><button class="remove-btn" onclick="document.getElementById('program-${n}').remove();liveUpdate()">✕</button></div>
+    <div class="form-row"><label>Program Name (STO)</label><input type="text" placeholder="e.g. Receptive Identification, Functional Communication" oninput="liveUpdate()"></div>
+    <div class="form-row"><label>Activity / Implementation</label><textarea rows="2" placeholder="e.g. RBT presented 10 objects at the table using discrete trial format" oninput="liveUpdate()"></textarea></div>
+    <div class="two-col">
+      <div class="form-row"><label>Prompt Level</label><select onchange="liveUpdate()"><option>FP</option><option>PP</option><option>GP</option><option>VP</option><option>I</option></select></div>
+      <div class="form-row"><label>Accuracy / Trials</label><input type="text" placeholder="e.g. 8/10, 80%" oninput="liveUpdate()"></div>
+    </div>
+    <div class="two-col">
+      <div class="form-row"><label>Reinforcer</label><input type="text" placeholder="e.g. verbal praise, access to bubbles" oninput="liveUpdate()"></div>
+      <div class="form-row"><label>Schedule</label><select onchange="liveUpdate()"><option>CRF</option><option>FR-2</option><option>FR-3</option><option>VR-2</option><option>VR-3</option></select></div>
+    </div>
+    <div class="form-row"><label>Response Quality</label><select onchange="liveUpdate()"><option>Good</option><option>Normal</option><option>Poor</option><option>N/A</option></select></div>`;
+  document.getElementById('programsContainer').appendChild(div);
+  liveUpdate();
+}
+
+function addHOBehavior() {
+  hoBehaviorCount++;
+  const n = hoBehaviorCount;
+  const div = document.createElement('div');
+  div.className = 'behavior-block';
+  div.id = 'ho-b-' + n;
+  div.innerHTML = `<div class="block-header"><span class="block-label">Behavior ${n}</span><button class="remove-btn" onclick="document.getElementById('ho-b-${n}').remove()">✕</button></div>
+    <div class="two-col">
+      <div class="form-row"><label>Behavior Name</label><input type="text" placeholder="e.g. Aggression"></div>
+      <div class="form-row"><label>Frequency / Duration</label><input type="text" placeholder="e.g. 3x, ~15 sec"></div>
+    </div>
+    <div class="two-col">
+      <div class="form-row"><label>Trend</label><select><option>↑ Increasing</option><option>→ Stable</option><option>↓ Decreasing</option></select></div>
+      <div class="form-row"><label>BCBA Flags?</label><input type="text" placeholder="Any concerns or notes"></div>
+    </div>`;
+  document.getElementById('ho_behaviorsContainer').appendChild(div);
+}
+
+function addHOProgram() {
+  hoProgramCount++;
+  const n = hoProgramCount;
+  const div = document.createElement('div');
+  div.className = 'program-block';
+  div.id = 'ho-p-' + n;
+  div.innerHTML = `<div class="block-header"><span class="block-label" style="color:var(--green)">Program ${n}</span><button class="remove-btn" onclick="document.getElementById('ho-p-${n}').remove()">✕</button></div>
+    <div class="two-col">
+      <div class="form-row"><label>Program Name</label><input type="text" placeholder="e.g. Receptive ID"></div>
+      <div class="form-row"><label>Accuracy / Trials</label><input type="text" placeholder="e.g. 8/10 (80%)"></div>
+    </div>
+    <div class="two-col">
+      <div class="form-row"><label>Prompt Level</label><select><option>FP</option><option>PP</option><option>GP</option><option>VP</option><option>I</option></select></div>
+      <div class="form-row"><label>STO Status</label><select><option>Active</option><option>Mastered</option><option>Maintenance</option></select></div>
+    </div>`;
+  document.getElementById('ho_programsContainer').appendChild(div);
+}
+
+function liveUpdate() {
+  const client = document.getElementById('clientName').value === 'Other'
+    ? document.getElementById('customClient').value.trim()
+    : document.getElementById('clientName').value.trim();
+  const location = document.getElementById('location').value;
+  const bBlocks = document.querySelectorAll('#behaviorsContainer .behavior-block');
+  const pBlocks = document.querySelectorAll('#programsContainer .program-block');
+  const checks = [];
+  checks.push({ pass: !!client, text: client ? 'Client: ' + client : 'Client name required', rule: 'Basic Info' });
+  checks.push({ pass: !!location, text: location ? 'Location: ' + location : 'Place of service required', rule: 'Basic Info' });
+  checks.push({ pass: bBlocks.length >= 3, text: bBlocks.length >= 3 ? '✓ ' + bBlocks.length + ' behaviors' : '⚠ ' + bBlocks.length + '/3 minimum behaviors', rule: 'Structure' });
+  checks.push({ pass: pBlocks.length >= 3, text: pBlocks.length >= 3 ? '✓ ' + pBlocks.length + ' programs' : '⚠ ' + pBlocks.length + '/3 minimum programs', rule: 'Structure' });
+  document.getElementById('liveCompliance').innerHTML = checks.map(c => {
+    const cls = c.pass ? 'pass' : 'warn';
+    const icon = c.pass ? '✅' : '⚠️';
+    return `<div class="compliance-item ${cls}"><span class="ci-icon">${icon}</span><span class="ci-text">${c.text}<span class="ci-rule">${c.rule}</span></span></div>`;
+  }).join('');
+}
+
+function formatDate(d) {
+  if (!d) return '[DATE]';
+  const dt = new Date(d + 'T12:00:00');
+  return dt.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+}
+
+function generateNote() {
+  const client = document.getElementById('clientName').value === 'Other'
+    ? document.getElementById('customClient').value.trim()
+    : document.getElementById('clientName').value.trim();
+  const date = document.getElementById('sessionDate').value;
+  const location = document.getElementById('location').value;
+  const participants = document.getElementById('participants').value.trim();
+  const teachingApproach = document.getElementById('teachingApproach').value;
+  const caregiverReport = document.getElementById('caregiverReport').value.trim();
+  const nextSession = document.getElementById('nextSession').value.trim();
+  const otherActivities = document.getElementById('otherActivities').value.trim();
+  const safetyNotes = document.getElementById('safetyNotes').value.trim();
+
+  if (!client) { alert('Please select or enter a client name.'); return; }
+  
+  let note = `On ${formatDate(date)}, ${client} received ABA therapy services at the ${location || '[LOCATION]'} with ${participants || 'RBT'} present. `;
+  
+  if (teachingApproach) note += `${teachingApproach} procedures were utilized throughout the session. `;
+
+  const bBlocks = document.querySelectorAll('#behaviorsContainer .behavior-block');
+  bBlocks.forEach((block, i) => {
+    const inps = block.querySelectorAll('input[type=text]');
+    const tas = block.querySelectorAll('textarea');
+    const sel = block.querySelector('select');
+    const name = inps[0]?.value.trim();
+    const freq = inps[1]?.value.trim();
+    const antecedent = tas[0]?.value.trim();
+    const intervention = tas[1]?.value.trim();
+    const outcome = tas[2]?.value.trim();
+    const reinforcer = inps[2]?.value.trim();
+    const schedule = sel?.value || 'CRF';
+    
+    if (!name) return;
+    note += `During the session, ${client} exhibited ${name}${freq ? ' (' + freq + ')' : ''}. `;
+    if (antecedent) note += `This behavior occurred when ${antecedent.toLowerCase()}. `;
+    if (intervention) note += `The RBT implemented ${intervention}, per the BSP. `;
+    if (outcome) note += `${outcome}. `;
+    if (reinforcer) note += `${client} received contingent access to ${reinforcer} on a ${schedule} schedule. `;
+  });
+
+  const pBlocks = document.querySelectorAll('#programsContainer .program-block');
+  if (pBlocks.length > 0) {
+    note += `Skill acquisition programming was also implemented. `;
+    pBlocks.forEach((block, i) => {
+      const inps = block.querySelectorAll('input[type=text]');
+      const tas = block.querySelectorAll('textarea');
+      const sels = block.querySelectorAll('select');
+      const name = inps[0]?.value.trim();
+      const activity = tas[0]?.value.trim();
+      const accuracy = inps[1]?.value.trim();
+      const reinforcer = inps[2]?.value.trim();
+      const promptLevel = sels[0]?.value || 'VP';
+      const response = sels[2]?.value || 'Good';
+      
+      if (!name) return;
+      note += `${client} worked on ${name}. `;
+      if (activity) note += activity + '. ';
+      if (accuracy) note += `The client demonstrated ${accuracy} accuracy. `;
+      note += `A ${promptLevel} prompt level was used, with ${response.toLowerCase()} response quality. `;
+      if (reinforcer) note += `Correct responses were reinforced with ${reinforcer}. `;
+    });
+  }
+
+  if (otherActivities) note += `Other activities during the session included ${otherActivities}. `;
+  if (safetyNotes) note += `Medical/Safety Notes: ${safetyNotes}. `;
+  
+  note += `Data were collected on all targeted behaviors and skill programs. `;
+  
+  if (nextSession) note += `The next session is scheduled for ${nextSession}.`;
+  else note += `[Add next session date and location].`;
+
+  document.getElementById('noteOutputSection').style.display = 'block';
+  document.getElementById('noteOutput').textContent = note;
+  document.getElementById('noteOutputSection').scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+function runReview() {
+  const note = document.getElementById('reviewNote').value.trim();
+  if (!note) { alert('Please paste a session note.'); return; }
+  const lower = note.toLowerCase();
+  const checks = [];
+  let pass=0, warn=0, fail=0;
+
+  const add = (level, text, rule) => { checks.push({level,text,rule}); if(level==='pass')pass++; else if(level==='warn')warn++; else fail++; };
+
+  lower.includes('response blocking') ? add('fail','❌ "Response blocking" found — must use safety language','Banned term') : add('pass','✓ No "Response blocking"','Banned term');
+  ['tv','television','tablet','ipad','phone','video'].some(w=>lower.includes(w)) ? add('fail','❌ Electronic device found as reinforcer — prohibited','Banned term') : add('pass','✓ No electronics as reinforcers','Banned term');
+  lower.includes('per the bsp') ? add('pass','✓ "Per the BSP" present','Compliance') : add('warn','⚠ Missing "per the BSP" after interventions','Compliance');
+  /\bfrequency|duration|rate\b/i.test(note) ? add('pass','✓ Data collection mentioned','Compliance') : add('fail','❌ No data collection statement found','Compliance');
+  lower.includes('next session') || lower.includes('scheduled') ? add('pass','✓ Next session referenced','Compliance') : add('warn','⚠ No next session date found','Compliance');
+  /^[^.!?]*[.!?].*[.!?]/s.test(note) ? add('pass','✓ Note structure appears complete','Format') : add('warn','⚠ Check note completeness','Format');
+
+  document.getElementById('reviewStats').innerHTML = `<div class="stat-card"><div class="stat-num" style="color:var(--green)">${pass}</div><div class="stat-label">Passed</div></div><div class="stat-card"><div class="stat-num" style="color:var(--yellow)">${warn}</div><div class="stat-label">Warnings</div></div><div class="stat-card"><div class="stat-num" style="color:var(--red)">${fail}</div><div class="stat-label">Critical</div></div>`;
+  document.getElementById('reviewChecks').innerHTML = checks.map(c => `<div class="compliance-item ${c.level}"><span class="ci-icon">${c.level==='pass'?'✅':c.level==='warn'?'⚠️':'❌'}</span><span class="ci-text">${c.text}<span class="ci-rule">${c.rule}</span></span></div>`).join('');
+
+  document.getElementById('reviewResults').style.display = 'block';
+  document.getElementById('reviewResults').scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+function generateHandoff() {
+  const client = document.getElementById('ho_client').value.trim()||'[Client Name]';
+  const date = document.getElementById('ho_date').value;
+  const loc = document.getElementById('ho_location').value;
+  const next = document.getElementById('ho_next').value.trim()||'TBD';
+  const active = document.getElementById('ho_active').value.trim()||'[Not specified]';
+  const satiated = document.getElementById('ho_satiated').value.trim()||'None noted';
+  const flags = document.getElementById('ho_flags').value.trim()||'None';
+  let behaviors='', programs='';
+  document.querySelectorAll('[id^="ho-b-"]').forEach(b=>{
+    const i=b.querySelectorAll('input[type=text]'),s=b.querySelectorAll('select');
+    const n=i[0]?.value.trim();
+    if(n) behaviors+=`• ${n}: ${i[1]?.value.trim()||'[freq]'} | Trend: ${(s[0]?.value||'').split(' ')[0]} | Flags: ${i[2]?.value.trim()||'None'}\n`;
+  });
+  document.querySelectorAll('[id^="ho-p-"]').forEach(b=>{
+    const i=b.querySelectorAll('input[type=text]'),s=b.querySelectorAll('select');
+    const n=i[0]?.value.trim();
+    if(n) programs+=`• ${n}: ${i[1]?.value.trim()||'[data]'} | Prompt: ${s[0]?.value||''} | Status: ${s[1]?.value||''}\n`;
+  });
+  const handoff=`--- ABBY HANDOFF SUMMARY ---\nClient: ${client}\nSession date: ${date?formatDate(date):'[Date]'}\nLocation: ${loc}\nNext session: ${next}\n\nBEHAVIOR SUMMARY:\n${behaviors||'(None entered)\n'}\nSKILL PROGRAMS:\n${programs||'(None entered)\n'}\nREINFORCERS:\nActive: ${active}\nSatiated: ${satiated}\n\nBCBA FLAGS:\n${flags}\n--- END HANDOFF ---`;
+  document.getElementById('handoffOutput').textContent=handoff;
+  document.getElementById('handoffOutputSection').style.display='block';
+  document.getElementById('handoffOutputSection').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function copyNote(){copy('noteOutput','copyNoteBtn');}
+function copyHandoff(){copy('handoffOutput','copyHandoffBtn');}
+function copy(outputId,btnId){
+  navigator.clipboard.writeText(document.getElementById(outputId).textContent).then(()=>{
+    const b=document.getElementById(btnId);b.textContent='✓ Copied!';b.classList.add('copied');
+    setTimeout(()=>{b.textContent='Copy';b.classList.remove('copied');},2000);
+  });
+}
+</script>
+</body>
+</html>
